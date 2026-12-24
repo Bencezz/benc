@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Darts practice</title>
+<meta name="claude:search" content="A darts practice tracker for a phone. You type the number you want to practise, and the camera watches the board, marks where each dart lands and works out your hit rate, distance from the target and which way you drift. Past sessions are kept so you can see progress. Red, green and black like a dartboard, with large numbers. Also known as a darts accuracy tracker or automatic throw logger.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141514);--ink:light-dark(#151615,#f6f3ea);--soft:light-dark(#ecebe6,#272927);--dim:light-dark(#5b5d59,#b3b4ad);--red:#c4202e;--green:#0b6b45;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;background:var(--soft);font-weight:600;padding:0 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.4}
+.go{background:var(--green);color:#fff}
+.on{background:var(--ink);color:var(--bg)}
+h1{font:700 48px/1.05 var(--num);margin:0}
+p{margin:0}
+
+#hero{background:var(--red);color:#fff;overflow:hidden;height:min(34vh,280px);display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+#hero{position:relative}#hero h1{max-width:min-content}#hero svg{position:absolute;left:44%;top:24px;width:min(115vw,620px)}
+.body{padding:20px max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:grid;gap:18px;max-width:600px;margin:auto}
+.row{display:flex;gap:8px}.row>*{flex:1}
+label{font-weight:600;display:block;margin-bottom:6px}
+#target{width:100%;height:92px;border:3px solid var(--ink);border-radius:8px;background:none;font:700 64px/1 var(--num);text-align:center}
+#start{height:56px;font-size:19px}
+#bad{color:light-dark(#b01624,#ff9aa2);font-weight:600}
+h2{font:700 28px/1.1 var(--num);margin:8px 0 0}
+#past,#rtrend{display:grid;gap:6px}
+.sess{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:60px;text-align:start;width:100%}
+.sess b,.sess strong{font:700 26px/1 var(--num)}
+.sess span{font-weight:400;font-size:14px;color:var(--dim)}
+.bar{display:block;height:8px;border-radius:4px;background:var(--bg);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+
+#play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-bottom:env(safe-area-inset-bottom)}
+.score{background:var(--red);color:#fff;display:flex;justify-content:space-between;align-items:end;gap:12px;padding:max(10px,env(safe-area-inset-top)) 16px 8px}
+.score b{display:block;font:700 clamp(68px,22vw,120px)/.9 var(--num);font-variant-numeric:tabular-nums}
+.score span{display:block;font-weight:600}.score div:last-child{text-align:end}
+#stage{position:relative;background:#0c0d0c;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#vid{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}
+#art{position:absolute;inset:4px;touch-action:none;display:grid;place-items:center}
+#art svg{width:100%;height:100%}
+#msg{position:absolute;left:10px;right:10px;top:10px;text-align:center;pointer-events:none}
+#msg span{display:inline-block;background:#0c0d0ce0;color:#fff;border-radius:8px;padding:6px 12px;font-weight:600}
+#tools{position:absolute;right:10px;bottom:10px;left:10px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#tools button{background:#0c0d0ce0;color:#fff}#tools .go{background:var(--green)}
+#pad{padding:10px;display:grid;gap:8px}
+#slots{display:flex;gap:6px}#slots>*{flex:1}
+#slots button{height:56px;font:700 30px/1 var(--num);padding:0}
+#slots .sel{outline:3px solid var(--red);outline-offset:-3px}
+#hint{text-align:center;font-weight:600;min-height:22px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
+.facts b{display:block;font:700 34px/1 var(--num)}.facts span{font-size:14px;color:var(--dim)}
+#rboard svg{width:100%;display:block;background:#151615;border-radius:8px}
+.cal #pad,.cal #score{display:none}
+.cal #play{grid-template-rows:minmax(0,1fr)}
+#calbar{position:absolute;left:0;right:0;bottom:0;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:#0c0d0ce6;color:#fff;display:grid;gap:10px}
+#calbar button:not(.go){background:#383b38}
+@media(orientation:landscape) and (max-height:600px){
+#play{grid-template-columns:1fr minmax(300px,42%);grid-template-rows:auto minmax(0,1fr)}
+#stage{grid-row:1/3;grid-column:1}#score{grid-column:2;grid-row:1}#pad{grid-column:2;overflow:auto;align-content:start}
+.score b{font-size:60px}
+.cal #play{grid-template:minmax(0,1fr)/1fr}.cal #stage{grid-area:auto}}
+</style></head><body>
+<main id="setup">
+  <div id="hero"><h1>Darts practice</h1></div>
+  <div class="body">
+    <div><label for="target">Number to practise</label><input id="target" inputmode="numeric" maxlength="4" autocomplete="off" aria-describedby="bad"><p id="bad" role="alert"></p></div>
+    <div><label>What counts as a hit</label><div class="row" id="aims"></div></div>
+    <button id="start" class="go">Start practice</button>
+    <button id="voice"></button>
+    <div id="history" hidden><h2>Past sessions</h2><div id="past"></div></div>
+  </div>
+</main>
+<main id="result" hidden>
+  <div class="score" id="rscore"></div>
+  <div class="body">
+    <h2 id="rlead"></h2>
+    <div id="rboard"></div>
+    <p>White dots hit, dark dots missed. The yellow ring is where your darts land on average.</p>
+    <div class="facts" id="rfacts"></div>
+    <div id="rtrend"></div>
+    <div class="row"><button id="del">Delete session</button><button id="home" class="go">Done</button></div>
+  </div>
+</main>
+<main id="play" hidden>
+  <div class="score" id="score"></div>
+  <div id="stage">
+    <div id="art"></div>
+    <video id="vid" playsinline muted autoplay></video>
+    <canvas id="cv" hidden></canvas>
+    <div id="msg" role="status"></div>
+    <div id="tools"><button id="swap" hidden></button><button id="align" hidden>Align</button><button id="relearn" hidden>Board is empty</button><button id="cam" class="go">Start camera</button></div>
+    <div id="calbar" hidden>
+      <p>Drag each point to the outer edge of the double ring, at the middle of 20, 6, 3 and 11. The lines should sit on the wires. Take all darts out first.</p>
+      <div class="row"><button id="flip">Switch camera</button><button id="caldone" class="go">Start watching</button></div>
+    </div>
+  </div>
+  <div id="pad">
+    <div id="hint"></div>
+    <div id="slots"></div>
+    <div class="row"><button id="miss">Miss</button><button id="undo">Undo</button><button id="finish" class="go">Finish</button></div>
+  </div>
+</main>
+<script src="vision.js"></script>
+<script>
+{
+const V = Vision, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+const KEY = 'darts-practice-1';
+let S = { target: 20, aim: 'any', voice: true, cur: null, visit: 0, list: [], gone: [], pts: null, asp: 0, face: 'environment' };
+const load = o => { if (o && Array.isArray(o.list)) S = { ...S, ...o }; };
+try { load(JSON.parse(localStorage.getItem(KEY))); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+let sel = -1, open = null, camBoard = false;
+
+/* ---- board drawing ---- */
+function boardSvg(marks = [], ses = null, ring = null) {
+  const at = (r, a) => [r * Math.sin(a), -r * Math.cos(a)].map(v => v.toFixed(1)).join(' ');
+  const seg = (r0, r1, i, c) => {
+    const a = (i * 18 - 9) * Math.PI / 180, b = a + Math.PI / 10;
+    return `<path d="M${at(r0, a)}L${at(r1, a)}A${r1} ${r1} 0 0 1 ${at(r1, b)}L${at(r0, b)}A${r0} ${r0} 0 0 0 ${at(r0, a)}" fill="${c}"/>`;
+  };
+  let s = '<circle r="225" fill="#151615"/>';
+  V.ORDER.forEach((n, i) => {
+    const [bed, ring] = i % 2 ? ['#ecdfbd', '#0b7a4e'] : ['#1d1e1d', '#c4202e'];
+    s += seg(15.9, 99, i, bed) + seg(99, 107, i, ring) + seg(107, 162, i, bed) + seg(162, 170, i, ring);
+    const a = i * Math.PI / 10;
+    s += `<text x="${196 * Math.sin(a)}" y="${-196 * Math.cos(a) + 10}" text-anchor="middle" font-size="29" font-weight="700" fill="#f6f3ea" font-family="Barlow Condensed,Arial Narrow,sans-serif">${n}</text>`;
+  });
+  s += '<circle r="15.9" fill="#0b7a4e"/><circle r="6.35" fill="#c4202e"/><g fill="none" stroke="#c9cbc6" stroke-width="1">' + [6.35, 15.9, 99, 107, 162, 170].map(r => `<circle r="${r}"/>`).join('') + '</g>';
+  if (ses) { // outline what is being aimed at
+    const a = (V.ORDER.indexOf(ses.target) * 18 - 9) * Math.PI / 180, b = a + Math.PI / 10;
+    const [r0, r1] = ses.aim === 'double' ? [162, 170] : ses.aim === 'triple' ? [99, 107] : [15.9, 170];
+    s += ses.target === 25 ? `<circle r="${ses.aim === 'double' ? 6.35 : 15.9}" fill="none" stroke="#ffd84a" stroke-width="4"/>`
+      : `<path d="M${at(r0, a)}L${at(r1, a)}A${r1} ${r1} 0 0 1 ${at(r1, b)}L${at(r0, b)}A${r0} ${r0} 0 0 0 ${at(r0, a)}" fill="none" stroke="#ffd84a" stroke-width="4"/>`;
+  }
+  for (const d of marks) if (d.x != null) {
+    const c = !ses || hit(ses, d) ? ['#fff', '#151615'] : ['#151615', '#fff'];
+    s += `<circle cx="${+d.x}" cy="${+d.y}" r="5.5" fill="${c[0]}" stroke="${c[1]}" stroke-width="2.5"/>`;
+  }
+  if (ring) s += ['#151615" stroke-width="8', '#ffd84a" stroke-width="4'].map(k => `<circle cx="${ring[0]}" cy="${ring[1]}" r="12" fill="none" stroke="${k}"/>`).join('');
+  return `<svg viewBox="-228 -228 456 456" role="img" aria-label="Dartboard">${s}</svg>`;
+}
+$('hero').insertAdjacentHTML('beforeend', boardSvg());
+
+/* ---- accuracy ---- */
+const AIM = { any: 'Whole number', double: 'Double', triple: 'Triple' };
+const hit = (s, d) => d.n === s.target && d.m > 0 && (s.aim === 'any' || d.m === (s.aim === 'double' ? 2 : 3));
+const label = s => s.target === 25 ? (s.aim === 'double' ? 'Inner bull' : 'Bull') : (AIM[s.aim] && s.aim !== 'any' ? AIM[s.aim] + ' ' : '') + s.target;
+const name = d => !d.m ? 'Miss' : d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : ['', '', 'D', 'T'][d.m] + d.n;
+// The point to measure from: the middle of the double, else of the triple.
+function centre(s) {
+  if (s.target === 25) return [0, 0];
+  const a = V.ORDER.indexOf(s.target) * Math.PI / 10, r = s.aim === 'double' ? 166 : 103;
+  return [r * Math.sin(a), -r * Math.cos(a)];
+}
+function stats(s) {
+  const n = s.darts.length, hits = s.darts.filter(d => hit(s, d)).length, [cx, cy] = centre(s);
+  const at = s.darts.filter(d => d.x != null), k = at.length || 1, avg = f => at.reduce((a, d) => a + f(d), 0) / k;
+  const mx = avg(d => d.x), my = avg(d => d.y), by = {};
+  for (const d of s.darts) if (!hit(s, d)) { const t = d.m && d.n === s.target ? name(d) : d.m ? String(+d.n) : 'off the board'; by[t] = (by[t] || 0) + 1; }
+  return { n, hits, pct: n ? Math.round(hits / n * 100) : 0, k: at.length, mx, my, dx: mx - cx, dy: my - cy,
+    dist: avg(d => Math.hypot(d.x - cx, d.y - cy)), spread: avg(d => Math.hypot(d.x - mx, d.y - my)),
+    m: [1, 2, 3].map(m => s.darts.filter(d => d.n === s.target && d.m === m).length),
+    miss: Object.entries(by).sort((a, b) => b[1] - a[1])[0] };
+}
+function drift(t) {
+  if (t.k < 3) return '';
+  const p = [];
+  if (Math.abs(t.dx) >= 5) p.push(`${Math.round(Math.abs(t.dx))} mm ${t.dx > 0 ? 'right' : 'left'}`);
+  if (Math.abs(t.dy) >= 5) p.push(`${Math.round(Math.abs(t.dy))} mm ${t.dy > 0 ? 'low' : 'high'}`);
+  return p.length ? 'On average you land ' + p.join(' and ') : 'Your darts are centred on the target';
+}
+function say(t) {
+  if (!S.voice || !window.speechSynthesis) return;
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
+}
+const spoken = d => !d.m ? 'Miss' : d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : ['', '', 'Double ', 'Triple '][d.m] + d.n;
+
+/* ---- history: on this phone, and in the page's database when there is one ---- */
+let col = null, chain = Promise.resolve();
+const push = f => { if (col) chain = chain.then(f).catch(() => {}); };
+function keep(s) { // add or replace a session
+  const i = S.list.findIndex(q => q.id === s.id), copy = JSON.parse(JSON.stringify(s));
+  if (i < 0) S.list.push(copy); else S.list[i] = copy;
+  save(); push(() => col.doc(s.id).set(copy));
+}
+function drop(id) { S.list = S.list.filter(s => s.id !== id); S.gone.push(id); save(); push(() => col.doc(id).delete()); }
+async function connect() {
+  try {
+    const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]);
+    const id = db && user && await user.id();
+    if (!id) return;
+    col = db.collection('data/users/' + id);
+    let first = true;
+    col.onSnapshot(snap => {
+      if (snap.metadata?.fromCache) return;
+      const there = new Set();
+      for (const d of snap.docs) {
+        const s = d.data(); there.add(d.id);
+        if (S.gone.includes(d.id)) { if (first) push(() => col.doc(d.id).delete()); continue; }
+        if (!Array.isArray(s?.darts) || !Number.isInteger(s.target)) continue;
+        if (!S.list.some(q => q.id === d.id)) S.list.push(JSON.parse(JSON.stringify(s)));
+      }
+      if (first) for (const s of S.list) if (!there.has(s.id)) push(() => col.doc(s.id).set(s));
+      first = false; save();
+      if (!S.cur && !open) drawPast();
+    }, () => {});
+  } catch {}
+}
+
+/* ---- practice actions ---- */
+const shown = () => { // the darts in the strip: this visit's, or the last one's until the next dart lands
+  const l = S.cur.darts, v = l.some(d => d.v === S.visit) ? S.visit : l.at(-1)?.v;
+  return l.map((d, i) => ({ d, i })).filter(q => q.d.v === v);
+};
+const inVisit = () => S.cur.darts.filter(d => d.v === S.visit).length;
+function addDart(d) {
+  const l = S.cur.darts;
+  if (sel >= 0 && !d.cam) { l[sel] = { ...d, v: l[sel].v }; sel = -1; }
+  else {
+    if (inVisit() >= 3) { if (d.cam || stream) return note('Take your darts out first'); S.visit++; }
+    const { cam, ...rest } = d; l.push({ ...rest, v: S.visit });
+    if (sel < 0) flash = '';
+    say(spoken(d));
+  }
+  keep(S.cur); draw();
+}
+function cleared() {
+  const n = inVisit(); if (!n) return;
+  for (let i = n; i < 3; i++) S.cur.darts.push({ n: 0, m: 0, x: null, y: null, v: S.visit });
+  S.visit++; keep(S.cur); draw();
+  if (n < 3) note(`Saw only ${n} of 3 darts, so ${n === 2 ? 'one was counted as a miss' : 'two were counted as misses'}. Tap Undo if you did not throw`, 9);
+}
+
+/* ---- screens ---- */
+const day = t => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ', ' + new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+const row = s => { const t = stats(s); return `<button class="sess" data-id="${esc(s.id)}"><b>${esc(label(s))}</b><span>${esc(day(s.at))}, ${t.n} darts<i class="bar"><i style="width:${t.pct}%"></i></i></span><strong>${t.pct}%</strong></button>`; };
+function drawPast() {
+  const l = S.list.filter(s => s.darts.length).sort((a, b) => b.at - a.at);
+  $('history').hidden = !l.length; $('past').innerHTML = l.map(row).join('');
+}
+const aims = () => +$('target').value === 25 || /^bull/i.test($('target').value) ? [['any', 'Outer or inner'], ['double', 'Inner only']] : Object.entries(AIM);
+function drawAims() {
+  if (!aims().some(a => a[0] === S.aim)) S.aim = 'any';
+  $('aims').innerHTML = aims().map(([k, t]) => `<button data-a="${k}" class="${k === S.aim ? 'on' : ''}" aria-pressed="${k === S.aim}">${t}</button>`).join('');
+}
+const scoreHtml = (s, t) => `<div><span>${esc(label(s))}</span><b>${t.n ? t.pct + '%' : '–'}</b></div><div><span>${t.hits} of ${t.n} hit</span>${t.k ? `<span>${Math.round(t.dist)} mm off on average</span>` : ''}</div>`;
+function draw() {
+  const screen = open ? 'result' : S.cur ? 'play' : 'setup';
+  for (const id of ['setup', 'play', 'result']) $(id).hidden = id !== screen;
+  document.body.classList.toggle('cal', cal && screen === 'play');
+  if (open) return drawResult();
+  if (!S.cur) {
+    if (document.activeElement !== $('target')) $('target').value = S.target;
+    drawAims(); drawPast();
+    $('voice').textContent = S.voice ? 'Speak each dart: on' : 'Speak each dart: off';
+    return;
+  }
+  const s = S.cur, t = stats(s), cam = stream && !camBoard && sel < 0, v = shown();
+  $('score').innerHTML = scoreHtml(s, t);
+  $('slots').innerHTML = [0, 1, 2].map(k => { const q = v[k]; return `<button data-i="${q ? q.i : -1}" class="${q && q.i === sel ? 'sel' : ''}" ${q ? '' : 'disabled'} aria-label="Dart ${k + 1}${q ? ', ' + name(q.d) + ', tap to correct' : ''}">${q ? name(q.d) : '–'}</button>`; }).join('');
+  $('hint').textContent = sel >= 0 ? 'Tap the board where this dart really landed' : drift(t) || (stream ? 'Tap a dart below to correct it' : 'Start the camera, or tap the board where each dart lands');
+  $('art').hidden = !!cam || cal;
+  $('art').innerHTML = boardSvg(sel >= 0 ? [s.darts[sel]] : s.darts, s);
+  $('cv').hidden = !stream || !(cam || cal); $('calbar').hidden = !cal; $('tools').hidden = cal || sel >= 0;
+  $('align').hidden = $('relearn').hidden = !cam; $('swap').hidden = !stream; $('swap').textContent = camBoard ? 'Camera' : 'Dart map';
+  $('cam').textContent = stream ? 'Stop' : 'Start camera'; $('cam').classList.toggle('go', !stream);
+  $('undo').disabled = !s.darts.length && sel < 0; $('undo').textContent = sel >= 0 ? 'Cancel' : 'Undo';
+  status();
+}
+function drawResult() {
+  const s = open, t = stats(s);
+  $('rscore').innerHTML = scoreHtml(s, t);
+  $('rlead').textContent = drift(t) || (t.k ? 'Throw a few more to see which way you drift' : 'No landing points recorded');
+  $('rboard').innerHTML = boardSvg(s.darts, s, t.k > 2 ? [t.mx, t.my] : null);
+  const f = s.target === 25 ? [[t.m[0], 'Outer bull'], [t.m[1], 'Inner bull']] : [[t.m[0], 'Singles'], [t.m[1], 'Doubles'], [t.m[2], 'Triples']];
+  f.push([t.n, 'Darts'], [t.k ? Math.round(t.spread) + ' mm' : '–', 'Grouping (lower is tighter)'], [t.miss ? t.miss[1] : 0, t.miss ? `Most common miss: ${t.miss[0]}` : 'Misses']);
+  $('rfacts').innerHTML = f.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
+  const l = S.list.filter(q => q.target === s.target && q.aim === s.aim && q.id !== s.id && q.darts.length).sort((a, b) => b.at - a.at);
+  $('rtrend').innerHTML = l.length ? `<h2>Other ${esc(label(s))} sessions</h2>` + l.slice(0, 10).map(row).join('') : '';
+}
+const TXT = { learning: 'Learning the board, keep clear', ready: 'Watching, throw', moving: 'Watching', blocked: 'View blocked or changed. If the board is empty, tap Board is empty' };
+let flash = '', flashEnd = 0, seen = 'learning', stream = null, cal = false, lastMsg = '';
+function note(t, s = 5) { flash = t; flashEnd = Date.now() + s * 1000; status(); }
+function status() {
+  if (flash && Date.now() > flashEnd) flash = '';
+  const t = !S.cur || cal && !flash ? '' : flash || (!stream || sel >= 0 ? '' : inVisit() >= 3 ? 'Take your darts out' : TXT[seen]);
+  if (t !== lastMsg) { lastMsg = t; $('msg').innerHTML = t ? `<span>${esc(t)}</span>` : ''; }
+}
+
+/* ---- camera ---- */
+const vid = $('vid'), cv = $('cv'), cx = cv.getContext('2d');
+const work = document.createElement('canvas'), wx = work.getContext('2d', { willReadFrequently: true });
+let W = null, box = null, timer = 0, drag = null, lock = null, starting = false;
+const pxPts = () => S.pts.map(([x, y]) => [x * vid.videoWidth, y * vid.videoHeight]);
+function defaults() {
+  const w = vid.videoWidth, h = vid.videoHeight, r = Math.min(w, h) * .36;
+  S.pts = V.ANCHORS.map(([x, y]) => [.5 + x / 170 * r / w, .5 + y / 170 * r / h]);
+}
+async function startCam() {
+  if (starting) return;
+  if (!navigator.mediaDevices?.getUserMedia) return note('No camera here. Open this page in Safari or Chrome', 12);
+  starting = true;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.face, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    stopCam(); stream = s; vid.srcObject = s;
+    s.getVideoTracks()[0].onended = () => { if (stream === s) { stopCam(); note('The camera stopped, start it again', 12); } };
+    await vid.play();
+    const asp = vid.videoWidth / vid.videoHeight;
+    const fresh = !S.pts || Math.abs(asp - S.asp) > .02;
+    if (fresh) defaults();
+    S.asp = asp; save();
+    cal = true; W = null;
+    timer = setInterval(tick, 110);
+    try { lock = await navigator.wakeLock?.request('screen'); } catch {}
+  } catch (e) {
+    note(e.name === 'NotAllowedError' ? 'Camera not allowed here. Allow it, or open this page in Safari or Chrome' : e.name === 'NotFoundError' ? 'No camera found' : 'The camera could not start. Is another app using it?', 14);
+  }
+  starting = false; draw();
+}
+function stopCam() {
+  clearInterval(timer); stream?.getTracks().forEach(t => { t.onended = null; t.stop(); });
+  stream = null; vid.srcObject = null; W = null; cal = false;
+  lock?.release?.().catch(() => {}); lock = null;
+  if (S.cur) draw();
+}
+function watch() {
+  const p = pxPts(), h = V.homography(V.ANCHORS, p);
+  if (!h) return note('Those points do not make a board, move them apart');
+  const c = V.apply(h, 0, 0), xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+  const half = Math.max(...xs.map(x => Math.abs(x - c[0])), ...ys.map(y => Math.abs(y - c[1]))) * 1.4;
+  const x0 = Math.max(0, c[0] - half), y0 = Math.max(0, c[1] - half);
+  const w = Math.min(vid.videoWidth, c[0] + half) - x0, hh = Math.min(vid.videoHeight, c[1] + half) - y0;
+  if (w < 60 || hh < 60) return note('The board needs to be inside the picture');
+  const k = Math.min(1, 640 / Math.max(w, hh));
+  box = { x: x0, y: y0, w, h: hh, vw: vid.videoWidth, vh: vid.videoHeight };
+  work.width = Math.round(w * k); work.height = Math.round(hh * k);
+  const toImg = V.homography(V.ANCHORS, p.map(([x, y]) => [(x - x0) * k, (y - y0) * k]));
+  W = new V.Watcher(work.width, work.height, toImg, { f: .8 * Math.max(vid.videoWidth, vid.videoHeight) * k, cx: (vid.videoWidth / 2 - x0) * k, cy: (vid.videoHeight / 2 - y0) * k });
+  cal = false; seen = 'learning'; save(); draw();
+}
+function tick() {
+  if (!stream || vid.readyState < 2) return;
+  if (W && (vid.videoWidth !== box.vw || vid.videoHeight !== box.vh)) {
+    W = null; cal = true; defaults(); S.asp = vid.videoWidth / vid.videoHeight; draw(); // phone was turned
+  }
+  if (W && !cal) {
+    wx.drawImage(vid, box.x, box.y, box.w, box.h, 0, 0, work.width, work.height);
+    const d = wx.getImageData(0, 0, work.width, work.height).data, g = new Float32Array(d.length / 4), u = new Float32Array(d.length / 4);
+    for (let i = 0; i < g.length; i++) g[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11, u[i] = d[i * 4 + 2];
+    const r = W.feed(g, u);
+    seen = r.state;
+    if (r.event === 'dart') addDart({ ...V.scoreAt(r.x, r.y), x: +r.x.toFixed(1), y: +r.y.toFixed(1), cam: 1 });
+    else if (r.event === 'clear') cleared();
+    else if (r.event === 'fell') note('A dart fell out. Tap it below, then Miss', 8);
+    status();
+  }
+  if (!cv.hidden) paint();
+}
+function view() {
+  const w = cv.clientWidth, h = cv.clientHeight, bar = cal ? $('calbar').offsetHeight : 0;
+  const b = cal || !box ? { x: 0, y: 0, w: vid.videoWidth, h: vid.videoHeight } : box;
+  const s = Math.min(w / b.w, (h - bar) / b.h);
+  return { s, x: (w - b.w * s) / 2 - b.x * s, y: (h - bar - b.h * s) / 2 - b.y * s, w, h };
+}
+function paint() {
+  const v = view(), r = Math.min(devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(v.w * r) || cv.height !== Math.round(v.h * r)) { cv.width = Math.round(v.w * r); cv.height = Math.round(v.h * r); }
+  cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, v.w, v.h);
+  cx.drawImage(vid, v.x, v.y, vid.videoWidth * v.s, vid.videoHeight * v.s);
+  const pts = pxPts().map(([x, y]) => [x * v.s + v.x, y * v.s + v.y]), h = V.homography(V.ANCHORS, pts);
+  if (!h) return;
+  cx.strokeStyle = cal ? '#fff' : '#ffffff70'; cx.lineWidth = cal ? 1.5 : 1;
+  const line = l => { cx.beginPath(); l.forEach(p => cx.lineTo(...V.apply(h, ...p))); cx.stroke(); };
+  const pol = (q, a) => [q * Math.sin(a), -q * Math.cos(a)];
+  for (const q of [15.9, 99, 107, 162, 170]) line(Array.from({ length: 73 }, (_, i) => pol(q, i * Math.PI / 36)));
+  for (let i = 0; i < 20; i++) { const a = (i * 18 + 9) * Math.PI / 180; line([pol(15.9, a), pol(170, a)]); }
+  if (!cal) for (const d of S.cur.darts) if (d.v === S.visit && d.x != null) {
+    const [x, y] = V.apply(h, d.x, d.y);
+    cx.beginPath(); cx.arc(x, y, 7, 0, 7); cx.lineWidth = 3; cx.strokeStyle = '#fff'; cx.stroke(); cx.fillStyle = '#c4202e'; cx.fill();
+  }
+  if (cal) {
+    cx.font = '700 17px Barlow,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    pts.forEach(([x, y], i) => {
+      const o = V.apply(h, ...V.ANCHORS[i].map(q => q * 1.001)), c = V.apply(h, 0, 0), l = Math.hypot(o[0] - c[0], o[1] - c[1]) || 1;
+      const lx = x + (o[0] - c[0]) / l * 30, ly = y + (o[1] - c[1]) / l * 30;
+      cx.beginPath(); cx.arc(lx, ly, 17, 0, 7); cx.fillStyle = drag?.i === i ? '#0b6b45' : '#c4202e'; cx.fill();
+      cx.fillStyle = '#fff'; cx.fillText([20, 6, 3, 11][i], lx, ly + 1);
+      cx.beginPath(); cx.arc(x, y, 4, 0, 7); cx.fill();
+    });
+    if (drag) { // magnifier in the corner away from the finger
+      const [x, y] = pxPts()[drag.i], z = 130, q = z / 4 / v.s, X = pts[drag.i][0] < v.w / 2 ? v.w - z - 10 : 10;
+      cx.fillStyle = '#000'; cx.fillRect(X, 10, z, z);
+      cx.drawImage(vid, x - q / 2, y - q / 2, q, q, X, 10, z, z);
+      cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.strokeRect(X, 10, z, z); cx.lineWidth = 1;
+      cx.beginPath(); cx.moveTo(X + z / 2, 10); cx.lineTo(X + z / 2, 10 + z); cx.moveTo(X, 10 + z / 2); cx.lineTo(X + z, 10 + z / 2); cx.stroke();
+    }
+  }
+}
+cv.onpointerdown = e => {
+  if (!cal || !stream) return;
+  const v = view(), b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+  const d = pxPts().map(([a, c]) => Math.hypot(a * v.s + v.x - x, c * v.s + v.y - y)), i = d.indexOf(Math.min(...d));
+  if (d[i] > 80) return;
+  drag = { i, x, y, p: [...S.pts[i]] }; cv.setPointerCapture(e.pointerId);
+};
+cv.onpointermove = e => { // moves by the finger's travel, so the finger need not cover the point
+  if (!drag || !stream) return;
+  const v = view(), b = cv.getBoundingClientRect(), lim = q => Math.min(1, Math.max(0, q));
+  S.pts[drag.i] = [lim(drag.p[0] + (e.clientX - b.left - drag.x) / v.s / vid.videoWidth), lim(drag.p[1] + (e.clientY - b.top - drag.y) / v.s / vid.videoHeight)];
+};
+cv.onpointerup = cv.onpointercancel = () => { drag = null; save(); };
+
+/* ---- buttons ---- */
+$('target').oninput = () => { $('bad').textContent = ''; drawAims(); };
+$('target').onfocus = () => $('target').select();
+$('target').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
+$('aims').onclick = e => { const b = e.target.closest('[data-a]'); if (b) { S.aim = b.dataset.a; save(); drawAims(); } };
+$('voice').onclick = () => { S.voice = !S.voice; save(); draw(); say('Voice on'); };
+$('start').onclick = () => {
+  const v = $('target').value.trim(), n = /^bull$/i.test(v) ? 25 : /^\d+$/.test(v) ? +v : 0;
+  if (!(n >= 1 && n <= 20 || n === 25)) { $('bad').textContent = 'Type 1 to 20, or 25 for the bull'; return $('target').focus(); }
+  $('target').blur(); S.target = n; S.visit = 0; sel = -1; camBoard = false;
+  S.cur = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), target: n, aim: S.aim, at: Date.now(), darts: [] };
+  say('Practising ' + label(S.cur)); save(); draw(); scrollTo(0, 0);
+};
+$('finish').onclick = () => {
+  const s = S.cur; S.cur = null; sel = -1; stopCam();
+  open = s.darts.length ? s : null; save(); draw(); scrollTo(0, 0);
+};
+$('past').onclick = $('rtrend').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { open = S.list.find(s => s.id === b.dataset.id) || null; draw(); scrollTo(0, 0); } };
+$('home').onclick = () => { open = null; draw(); scrollTo(0, 0); };
+let sure = 0;
+$('del').onclick = () => {
+  if (Date.now() - sure > 4000) { sure = Date.now(); $('del').textContent = 'Delete for good?'; setTimeout(() => $('del').textContent = 'Delete session', 4000); return; }
+  sure = 0; $('del').textContent = 'Delete session'; drop(open.id); open = null; draw(); scrollTo(0, 0);
+};
+$('slots').onclick = e => { const b = e.target.closest('[data-i]'); if (b) { sel = sel === +b.dataset.i ? -1 : +b.dataset.i; draw(); } };
+// Tap the drawn board to add or correct a dart; hold and slide to place it exactly.
+const spot = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('art').firstChild.getScreenCTM().inverse()); return { ...V.scoreAt(p.x, p.y), x: +p.x.toFixed(1), y: +p.y.toFixed(1) }; };
+let place = null;
+const ghost = () => { $('art').innerHTML = boardSvg([place], S.cur); $('msg').innerHTML = `<span>${name(place)}</span>`; lastMsg = null; };
+$('art').onpointerdown = e => { if (stream && sel < 0) return; $('art').setPointerCapture(e.pointerId); place = spot(e); ghost(); };
+$('art').onpointermove = e => { if (place) { place = spot(e); ghost(); } };
+$('art').onpointerup = () => { if (!place) return; const d = place; place = null; if (Math.hypot(d.x, d.y) > 260) draw(); else addDart(d); };
+$('art').onpointercancel = () => { place = null; draw(); };
+$('miss').onclick = () => addDart({ n: 0, m: 0, x: null, y: null });
+$('undo').onclick = () => { if (sel >= 0) sel = -1; else { S.cur.darts.pop(); keep(S.cur); } flash = ''; draw(); };
+$('swap').onclick = () => { camBoard = !camBoard; draw(); };
+$('cam').onclick = () => stream ? stopCam() : startCam();
+$('align').onclick = () => { cal = true; W = null; draw(); };
+$('relearn').onclick = () => { W?.reset(); seen = 'learning'; if (inVisit()) S.visit++; save(); draw(); note('Keep clear for a moment', 2); };
+$('flip').onclick = () => { S.face = S.face === 'user' ? 'environment' : 'user'; S.pts = null; stopCam(); startCam(); };
+$('caldone').onclick = watch;
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => S);
+const boot = d => { load(d); draw(); connect(); };
+if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+}
+</script></body></html>
