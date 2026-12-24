@@ -6,8 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#141514);--ink:light-dark(#151615,#f6f3ea);--soft:light-dark(#ecebe6,#272927);--dim:light-dark(#5b5d59,#b3b4ad);--red:#c4202e;--green:#0b6b45;--num:"Barlow Condensed","Arial Narrow",sans-serif}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#fff;--ink:#151615;--soft:#ecebe6;--dim:#5b5d59;--bad:#b01624;--red:#c4202e;--green:#0b6b45;--num:"Barlow Condensed","Arial Narrow",sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141514;--ink:#f6f3ea;--soft:#272927;--dim:#b3b4ad;--bad:#ff9aa2}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141514;--ink:#f6f3ea;--soft:#272927;--dim:#b3b4ad;--bad:#ff9aa2}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -28,7 +29,7 @@ p{margin:0}
 label{font-weight:600;display:block;margin-bottom:6px}
 #target{width:100%;height:92px;border:3px solid var(--ink);border-radius:8px;background:none;font:700 64px/1 var(--num);text-align:center}
 #start{height:56px;font-size:19px}
-#bad{color:light-dark(#b01624,#ff9aa2);font-weight:600}
+#bad{color:var(--bad);font-weight:600}
 h2{font:700 28px/1.1 var(--num);margin:8px 0 0}
 #past,#rtrend{display:grid;gap:6px}
 .sess{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:60px;text-align:start;width:100%}
@@ -217,7 +218,7 @@ async function connect() {
 
 /* ---- practice actions ---- */
 const shown = () => { // the darts in the strip: this visit's, or the last one's until the next dart lands
-  const l = S.cur.darts, v = l.some(d => d.v === S.visit) ? S.visit : l.at(-1)?.v;
+  const l = S.cur.darts, v = l.some(d => d.v === S.visit) ? S.visit : l[l.length - 1]?.v;
   return l.map((d, i) => ({ d, i })).filter(q => q.d.v === v);
 };
 const inVisit = () => S.cur.darts.filter(d => d.v === S.visit).length;
